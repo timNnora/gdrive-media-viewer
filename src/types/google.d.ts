@@ -79,6 +79,7 @@ export interface GoogleDocsView {
   setMimeTypes: (mimeTypes: string) => GoogleDocsView
   setMode: (mode: string) => GoogleDocsView
   setEnableDrives: (enable: boolean) => GoogleDocsView
+  setParent?: (parentId: string) => GoogleDocsView
   setOwnedByMe?: (owned: boolean) => GoogleDocsView
   setLabel?: (label: string) => GoogleDocsView
 }

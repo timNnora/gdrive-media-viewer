@@ -35,7 +35,10 @@ async function ensurePickerLoaded(): Promise<void> {
 }
 
 /**
- * Opens Google Picker configured for folder selection across My Drive, Shared Drives, and Shared with me.
+ * Opens Google Picker configured with 3 distinct folder tabs:
+ * 1. My Drive (setParent('root'), NO setEnableDrives)
+ * 2. Shared with me (setOwnedByMe(false), NO setEnableDrives)
+ * 3. Shared drives (setEnableDrives(true) only)
  */
 export async function openFolderPicker(
   accessToken: string,
@@ -48,31 +51,40 @@ export async function openFolderPicker(
   }
 
   return new Promise<DriveFolder | null>((resolve) => {
-    const myAndSharedDrivesView = new pickerApi.DocsView(pickerApi.ViewId.FOLDERS)
+    // Tab 1: My Drive (pin to 'root' for reliable folder listing across desktop & mobile browsers)
+    const myDriveView = new pickerApi.DocsView(pickerApi.ViewId.FOLDERS)
       .setIncludeFolders(true)
       .setSelectFolderEnabled(true)
       .setMimeTypes('application/vnd.google-apps.folder')
-      .setEnableDrives(true)
       .setMode(pickerApi.DocsViewMode.LIST)
+    myDriveView.setParent?.('root')
+    myDriveView.setLabel?.('내 드라이브')
 
-    myAndSharedDrivesView.setLabel?.('내 드라이브 및 공유 드라이브')
-
+    // Tab 2: Shared with me (must NOT call setEnableDrives(true))
     const sharedWithMeView = new pickerApi.DocsView(pickerApi.ViewId.FOLDERS)
       .setIncludeFolders(true)
       .setSelectFolderEnabled(true)
       .setMimeTypes('application/vnd.google-apps.folder')
-      .setEnableDrives(true)
       .setMode(pickerApi.DocsViewMode.LIST)
-
     sharedWithMeView.setOwnedByMe?.(false)
     sharedWithMeView.setLabel?.('공유 문서함')
+
+    // Tab 3: Shared Drives (setEnableDrives(true) shows Shared Drives exclusively)
+    const sharedDrivesView = new pickerApi.DocsView(pickerApi.ViewId.FOLDERS)
+      .setIncludeFolders(true)
+      .setSelectFolderEnabled(true)
+      .setMimeTypes('application/vnd.google-apps.folder')
+      .setEnableDrives(true)
+      .setMode(pickerApi.DocsViewMode.LIST)
+    sharedDrivesView.setLabel?.('공유 드라이브')
 
     const builder = new pickerApi.PickerBuilder()
       .setTitle('감상할 Google Drive 폴더 선택')
       .setLocale('ko')
       .enableFeature(pickerApi.Feature.SUPPORT_DRIVES)
-      .addView(myAndSharedDrivesView)
+      .addView(myDriveView)
       .addView(sharedWithMeView)
+      .addView(sharedDrivesView)
       .setOAuthToken(accessToken)
       .setDeveloperKey(config.apiKey)
       .setCallback((data) => {
